@@ -4667,6 +4667,55 @@ test('anycubic cloud camera: on Linux it starts when the web view offers WebRTC,
   eq(cmds('cloud_camera_sdk'), [], 'and no SDK');
   window.RTCPeerConnection = rtc;
 `);
+test('anycubic cloud camera: an Amazon Kinesis printer plays over real WebRTC with faked AWS signalling', `
+  await ready(VIEW({transport: 'cloud'}));
+  window.AgoraRTC = { setLogLevel() {}, disableLogUpload() {}, createClient() { throw new Error('not expected'); } };
+  const asked = [], sent = [];
+  window.fetch = async (url, o) => {
+    asked.push([String(url), JSON.parse(o.body), Object.keys(o.headers).sort()]);
+    const body = String(url).endsWith('describeSignalingChannel') ? {ChannelInfo: {ChannelARN: 'arn:1'}}
+      : String(url).endsWith('get-ice-server-config') ? {IceServerList: []}
+      : {ResourceEndpointList: [{Protocol: 'WSS', ResourceEndpoint: 'wss://v-1.kinesisvideo.us-east-2.amazonaws.com'}, {Protocol: 'HTTPS', ResourceEndpoint: 'https://r-1.kinesisvideo.us-east-2.amazonaws.com'}]};
+    return new Response(JSON.stringify(body));
+  };
+  let master, stop, socket;
+  window.WebSocket = class {
+    constructor(url) { this.url = url; this.readyState = 0; socket = this; setTimeout(() => { this.readyState = 1; this.onopen(); }, 0); }
+    say(messageType, body) { this.onmessage?.({data: JSON.stringify({messageType, messagePayload: btoa(JSON.stringify(body))})}); }
+    close() { this.readyState = 3; this.onclose?.(); }
+    async send(text) {
+      const m = JSON.parse(text), body = JSON.parse(atob(m.messagePayload));
+      sent.push(m.action);
+      if (m.action === 'ICE_CANDIDATE') return void master.ready.then(() => master.addIceCandidate(body));
+      master = new RTCPeerConnection();
+      const c = document.createElement('canvas'); c.width = 320; c.height = 180;
+      const g = c.getContext('2d'); let n = 0;
+      const timer = setInterval(() => { g.fillStyle = n++ % 2 ? '#e33' : '#33e'; g.fillRect(0, 0, 320, 180); }, 50);
+      stop = () => { clearInterval(timer); master.close(); };
+      master.onicecandidate = e => { if (e.candidate) this.say('ICE_CANDIDATE', e.candidate); };
+      master.ready = master.setRemoteDescription(body);
+      await master.ready;
+      master.addTrack(c.captureStream(20).getVideoTracks()[0]);
+      const answer = await master.createAnswer();
+      await master.setLocalDescription(answer);
+      this.say('SDP_ANSWER', answer);
+    }
+  };
+  await click(byTest('camera'));
+  await until(() => last('cmd', 'cloud_camera'), 'ticket asked for');
+  await reply(last('cmd', 'cloud_camera'), {kind: 'kvs', region: 'us-east-2', channel: 'printerkey', access_key: 'id', secret_key: 'sk', session_token: 'st'});
+  await until(() => socket, 'signalling opened');
+  await post({type: 'status', data: VIEW({transport: 'cloud', cloud_video: {n: 1, action: 'startCapture', state: 'pushStarted', code: 200}})});
+  const v = q('[data-test="cam-video"]');
+  await until(() => v.videoWidth > 0 && !q('.cam-empty'), 'the printer plays');
+  eq(asked[0][1], {ChannelName: 'printerkey'}, 'the channel is the printer’s key');
+  assert(!asked.some(a => a[2].includes('host')) && socket.url.includes('X-Amz-Signature='), 'signed');
+  eq(sent[0], 'SDP_OFFER', 'the offer goes before any candidate');
+  await click(byTest('camera'));
+  assert(byTest('camera') && socket.readyState === 3 && !v.srcObject, 'off: everything closed');
+  stop();
+`);
+
 test('anycubic cloud camera: Stop then Start during the SDK download waits for it; a channel without its key fails plainly', `
   await ready(VIEW({transport: 'cloud'}));
   Object.defineProperty(navigator, 'userAgent', {get: () => 'Mozilla/5.0 (Macintosh)'});

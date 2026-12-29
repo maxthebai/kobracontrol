@@ -123,3 +123,8 @@ of the code.
 ## Affiliation and trademarks
 
 kobracontrol is independent. It is not affiliated with, made by or supported by Anycubic. Anycubic, Kobra, OrcaSlicer, Spoolman and other names are trademarks of their owners.
+
+## Amazon Kinesis cameras
+
+`ui/src/core/kinesis.ts` was written from AWS's public documentation. The fields of the cloud's answer and the waits before
+an offer follow [anycubic-cloud-client](https://github.com/Nino6689/anycubic-cloud-client) (MIT, copyright 2026 Nino Bondonno).

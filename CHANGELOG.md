@@ -4,6 +4,10 @@ All notable changes are listed here, in the [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- Cloud cameras that use Amazon Kinesis Video Streams instead of Agora play in the page, inside OrcaSlicer only (experimental: tested against simulated AWS signalling).
+
 ## [0.38.0] - 2026-12-28
 
 ### Added
