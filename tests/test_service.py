@@ -49,7 +49,7 @@ def wait(pred, timeout=8.0):
 
 
 class FakeCamera:
-    def __init__(self, get_url, on_frame, ffmpeg_path="", on_error=None, log=print):
+    def __init__(self, get_url, on_frame, ffmpeg_path="", on_error=None, log=print, connect=None):
         self.get_url, self.on_frame, self.on_error = get_url, on_frame, on_error
         self.calls = []
 

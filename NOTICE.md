@@ -123,3 +123,9 @@ of the code.
 ## Affiliation and trademarks
 
 kobracontrol is independent. It is not affiliated with, made by or supported by Anycubic. Anycubic, Kobra, OrcaSlicer, Spoolman and other names are trademarks of their owners.
+
+## Linux camera helper
+
+`helper/kobra_kamera.py` was written for kobracontrol. Receiving the cloud camera in a hidden browser is the idea of
+[anycubic-linux-camera](https://github.com/stighelge/anycubic-linux-camera) (MIT). The built `kobra-kamera.py` contains the
+unmodified Agora Web SDK named above.

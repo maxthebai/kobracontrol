@@ -4,6 +4,10 @@ All notable changes are listed here, in the [Keep a Changelog](https://keepachan
 
 ## [Unreleased]
 
+### Added
+
+- An optional helper for the Anycubic Cloud camera on Linux, where OrcaSlicer's web view usually has no WebRTC: `python3 kobra-kamera.py install` sets up a user service that receives the picture in a hidden Chrome or Chromium, only while somebody watches, and serves it as MJPEG on 127.0.0.1. Its address goes into the camera stream URL. Agora cameras only.
+
 ## [0.38.0] - 2026-12-28
 
 ### Added
